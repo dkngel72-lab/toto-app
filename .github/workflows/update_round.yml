@@ -1,0 +1,49 @@
+name: Update Toto Round Data
+
+on:
+  schedule:
+    - cron: "0 */2 * * *"   # UTC 기준 2시간마다 실행
+  workflow_dispatch:
+    inputs:
+      round_no:
+        description: "갱신할 회차 번호 (예: 151)"
+        required: false
+        default: "151"
+
+permissions:
+  contents: write
+
+jobs:
+  build-round-json:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install requests
+
+      - name: Generate latest_round.json
+        env:
+          ROUND_NO: ${{ inputs.round_no || '151' }}
+          SOURCE_FEED_URL: ${{ secrets.SOURCE_FEED_URL }}
+        run: python scripts/fetch_round.py
+
+      - name: Commit and push if changed
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public/latest_round.json
+          if git diff --staged --quiet; then
+            echo "No changes to commit."
+          else
+            git commit -m "chore: update round ${ROUND_NO:-151} data"
+            git push
+          fi
