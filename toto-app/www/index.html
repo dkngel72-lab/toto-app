@@ -1,0 +1,2341 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>TotoSplit Pro - 자동 추천 & 폴더 분할 가계부</title>
+  <style>
+    /* =====================================================================
+       1. 디자인 토큰 및 기본 스타일 (다크/네이비 스포츠 애널리틱스 테마)
+       ===================================================================== */
+    :root {
+      --bg-body: #090e1a;
+      --bg-surface: #111827;
+      --bg-card: #182235;
+      --bg-card-hover: #1e2a42;
+      --bg-input: #0d1424;
+      --border: #263550;
+      --border-light: #334669;
+
+      --text-primary: #f1f5f9;
+      --text-secondary: #94a3b8;
+      --text-muted: #64748b;
+
+      --accent-blue: #3b82f6;
+      --accent-blue-glow: rgba(59, 130, 246, 0.2);
+      --accent-emerald: #10b981;
+      --accent-emerald-bg: rgba(16, 185, 129, 0.14);
+      --accent-amber: #f59e0b;
+      --accent-amber-bg: rgba(245, 158, 11, 0.14);
+      --accent-rose: #f43f5e;
+      --accent-rose-bg: rgba(244, 63, 94, 0.14);
+      --accent-purple: #a855f7;
+      --accent-purple-bg: rgba(168, 85, 247, 0.14);
+      --accent-cyan: #06b6d4;
+      --accent-cyan-bg: rgba(6, 182, 212, 0.14);
+
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+      --radius-full: 9999px;
+
+      --shadow-card: 0 4px 20px rgba(0, 0, 0, 0.35);
+      --font-sans: -apple-system, BlinkMacSystemFont, "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", "Segoe UI", Roboto, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background-color: var(--bg-body);
+      color: var(--text-primary);
+      line-height: 1.45;
+      min-height: 100vh;
+      padding-bottom: 84px; /* 하단 네비게이션 여백 */
+      overflow-x: hidden;
+    }
+
+    .tabular {
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.02em;
+    }
+
+    button, input, select {
+      font-family: inherit;
+      color: inherit;
+    }
+
+    button {
+      cursor: pointer;
+      border: none;
+      background: none;
+      transition: transform 0.1s ease, background-color 0.2s ease, opacity 0.2s ease;
+    }
+
+    button:active {
+      transform: scale(0.97);
+    }
+
+    /* 스크롤바 스타일 */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: var(--bg-body); }
+    ::-webkit-scrollbar-thumb { background: var(--border-light); border-radius: 999px; }
+
+    /* =====================================================================
+       2. 레이아웃 및 공통 컴포넌트
+       ===================================================================== */
+    .container {
+      width: 100%;
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 12px 14px;
+    }
+
+    /* 상단 헤더 */
+    .app-header {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(9, 14, 26, 0.92);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .header-inner {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 12px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-logo {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #2563eb, #06b6d4);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 16px;
+      color: #fff;
+      box-shadow: 0 2px 10px rgba(37, 99, 235, 0.45);
+      flex-shrink: 0;
+    }
+
+    .brand-text h1 {
+      font-size: 17px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      line-height: 1.2;
+    }
+
+    .brand-round {
+      font-size: 11px;
+      color: var(--accent-cyan);
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      margin-top: 1px;
+    }
+
+    .dot-live {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--accent-emerald);
+      box-shadow: 0 0 6px var(--accent-emerald);
+      display: inline-block;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .btn-header {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 8px 12px;
+      border-radius: var(--radius-sm);
+      font-size: 12px;
+      font-weight: 600;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      color: var(--text-primary);
+    }
+
+    .btn-header.primary {
+      background: rgba(59, 130, 246, 0.16);
+      border-color: rgba(59, 130, 246, 0.45);
+      color: #93c5fd;
+    }
+
+    .btn-header:hover {
+      background: var(--bg-card-hover);
+    }
+
+    .btn-icon-only {
+      padding: 8px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* 하단 탭 네비게이션 (모바일 친화적) */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      z-index: 50;
+      background: rgba(13, 20, 36, 0.96);
+      backdrop-filter: blur(12px);
+      border-top: 1px solid var(--border);
+      padding-bottom: env(safe-area-inset-bottom, 0);
+    }
+
+    .bottom-nav-inner {
+      max-width: 960px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      height: 64px;
+    }
+
+    .nav-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-muted);
+      position: relative;
+    }
+
+    .nav-item svg {
+      width: 22px;
+      height: 22px;
+      stroke-width: 2;
+    }
+
+    .nav-item.active {
+      color: var(--accent-blue);
+    }
+
+    .nav-item.active::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 22%;
+      right: 22%;
+      height: 3px;
+      background: var(--accent-blue);
+      border-radius: 0 0 4px 4px;
+    }
+
+    .nav-badge {
+      position: absolute;
+      top: 6px;
+      right: calc(50% - 22px);
+      background: var(--accent-rose);
+      color: #fff;
+      font-size: 10px;
+      font-weight: 700;
+      min-width: 17px;
+      height: 17px;
+      padding: 0 4px;
+      border-radius: 999px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* 탭 패널 */
+    .tab-panel {
+      display: none;
+      animation: fadeIn 0.2s ease;
+    }
+
+    .tab-panel.active {
+      display: block;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* 카드 공통 */
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 16px;
+      margin-bottom: 14px;
+      box-shadow: var(--shadow-card);
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .card-title {
+      font-size: 15px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .card-subtitle {
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    /* 배지 */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      padding: 2px 7px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .badge-blue { background: var(--accent-blue-glow); color: #60a5fa; border: 1px solid rgba(59, 130, 246, 0.35); }
+    .badge-emerald { background: var(--accent-emerald-bg); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.35); }
+    .badge-amber { background: var(--accent-amber-bg); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.35); }
+    .badge-rose { background: var(--accent-rose-bg); color: #fb7185; border: 1px solid rgba(244, 63, 94, 0.35); }
+    .badge-purple { background: var(--accent-purple-bg); color: #c084fc; border: 1px solid rgba(168, 85, 247, 0.35); }
+    .badge-cyan { background: var(--accent-cyan-bg); color: #22d3ee; border: 1px solid rgba(6, 182, 212, 0.35); }
+    .badge-gray { background: rgba(148, 163, 184, 0.12); color: #94a3b8; border: 1px solid rgba(148, 163, 184, 0.25); }
+
+    /* 버튼 스타일 */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 12px 16px;
+      border-radius: var(--radius-md);
+      font-size: 14px;
+      font-weight: 700;
+      width: 100%;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #2563eb, #1d4ed8);
+      color: #fff;
+      box-shadow: 0 4px 14px rgba(37, 99, 235, 0.35);
+    }
+
+    .btn-primary:hover {
+      background: linear-gradient(135deg, #3b82f6, #2563eb);
+    }
+
+    .btn-emerald {
+      background: linear-gradient(135deg, #059669, #047857);
+      color: #fff;
+      box-shadow: 0 4px 14px rgba(16, 185, 129, 0.28);
+    }
+
+    .btn-outline {
+      background: var(--bg-input);
+      border: 1px solid var(--border-light);
+      color: var(--text-primary);
+    }
+
+    .btn-outline:hover {
+      background: var(--bg-card-hover);
+    }
+
+    .btn-sm {
+      padding: 7px 11px;
+      font-size: 12px;
+      border-radius: var(--radius-sm);
+      width: auto;
+    }
+
+    /* =====================================================================
+       3. 탭 1: 예산 & 비율 컨트롤 / 추천 폴더 / 손익분기 시뮬레이션
+       ===================================================================== */
+    .budget-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .budget-display {
+      font-size: 26px;
+      font-weight: 800;
+      color: #fff;
+    }
+
+    .budget-controls {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .btn-step {
+      width: 38px;
+      height: 38px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-input);
+      border: 1px solid var(--border-light);
+      color: var(--text-primary);
+      font-size: 18px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .btn-step:hover {
+      background: var(--border);
+    }
+
+    .budget-input-num {
+      width: 112px;
+      height: 38px;
+      background: var(--bg-input);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-sm);
+      padding: 0 10px;
+      text-align: right;
+      font-size: 15px;
+      font-weight: 700;
+      outline: none;
+    }
+
+    .budget-input-num:focus {
+      border-color: var(--accent-blue);
+    }
+
+    input[type="range"].slider {
+      -webkit-appearance: none;
+      width: 100%;
+      height: 8px;
+      border-radius: 999px;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      outline: none;
+      margin: 6px 0 14px;
+    }
+
+    input[type="range"].slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: var(--accent-blue);
+      border: 2px solid #fff;
+      cursor: pointer;
+      box-shadow: 0 2px 8px rgba(59, 130, 246, 0.5);
+    }
+
+    /* 비율 바 & 조절 */
+    .ratio-bar {
+      display: flex;
+      height: 12px;
+      border-radius: 999px;
+      overflow: hidden;
+      background: var(--bg-input);
+      margin-bottom: 12px;
+    }
+
+    .ratio-seg-main { background: var(--accent-blue); transition: width 0.2s ease; }
+    .ratio-seg-ins { background: var(--accent-emerald); transition: width 0.2s ease; }
+    .ratio-seg-upset { background: var(--accent-rose); transition: width 0.2s ease; }
+
+    .ratio-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .ratio-box {
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 9px 8px;
+      text-align: center;
+    }
+
+    .ratio-label {
+      font-size: 11px;
+      color: var(--text-secondary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      margin-bottom: 4px;
+    }
+
+    .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+
+    .ratio-stepper {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+    }
+
+    .ratio-stepper button {
+      width: 26px;
+      height: 26px;
+      border-radius: 6px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      font-weight: 700;
+      font-size: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .ratio-val {
+      font-size: 15px;
+      font-weight: 800;
+    }
+
+    .ratio-amt {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 3px;
+    }
+
+    /* 추천 폴더 카드 그리드 */
+    .folders-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    @media (min-width: 768px) {
+      .folders-grid {
+        grid-template-columns: repeat(3, 1fr);
+      }
+    }
+
+    .folder-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      box-shadow: var(--shadow-card);
+    }
+
+    .folder-card.type-main { border-top: 3px solid var(--accent-blue); }
+    .folder-card.type-ins { border-top: 3px solid var(--accent-emerald); }
+    .folder-card.type-upset { border-top: 3px solid var(--accent-rose); }
+
+    .folder-head {
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+      background: rgba(13, 20, 36, 0.45);
+    }
+
+    .folder-title {
+      font-size: 15px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .folder-desc {
+      font-size: 11px;
+      color: var(--text-secondary);
+      margin-top: 3px;
+    }
+
+    .folder-picks {
+      padding: 10px 14px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .pick-item {
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 9px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .pick-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 10px;
+      color: var(--text-muted);
+    }
+
+    .pick-match {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .pick-bottom {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 2px;
+    }
+
+    .pick-selection {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: #93c5fd;
+    }
+
+    .pick-odd {
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--accent-amber);
+    }
+
+    .folder-foot {
+      padding: 12px 14px;
+      background: rgba(13, 20, 36, 0.7);
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      font-size: 12px;
+    }
+
+    .foot-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .foot-label { color: var(--text-secondary); }
+    .foot-val { font-weight: 700; }
+    .foot-payout { font-size: 15px; font-weight: 800; color: var(--accent-emerald); }
+
+    /* 손익분기점 시뮬레이션 */
+    .sim-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+
+    @media (min-width: 640px) {
+      .sim-grid {
+        grid-template-columns: repeat(4, 1fr);
+      }
+    }
+
+    .sim-box {
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 11px;
+    }
+
+    .sim-case {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--text-secondary);
+      margin-bottom: 6px;
+    }
+
+    .sim-return {
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--text-primary);
+    }
+
+    .sim-profit {
+      font-size: 12px;
+      font-weight: 700;
+      margin-top: 3px;
+    }
+
+    .text-plus { color: var(--accent-emerald); }
+    .text-minus { color: var(--accent-rose); }
+    .text-even { color: var(--accent-amber); }
+
+    /* =====================================================================
+       4. 탭 2: 전체 경기 & 수동 조합
+       ===================================================================== */
+    .filter-pills {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 6px;
+      margin-bottom: 10px;
+    }
+
+    .pill {
+      padding: 7px 12px;
+      border-radius: var(--radius-full);
+      font-size: 12px;
+      font-weight: 600;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+      white-space: nowrap;
+    }
+
+    .pill.active {
+      background: var(--accent-blue);
+      border-color: var(--accent-blue);
+      color: #fff;
+    }
+
+    .match-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 12px 14px;
+      margin-bottom: 10px;
+    }
+
+    .match-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 11px;
+      color: var(--text-secondary);
+      margin-bottom: 6px;
+    }
+
+    .match-teams {
+      font-size: 14.5px;
+      font-weight: 800;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .market-row {
+      display: grid;
+      grid-template-columns: 58px repeat(3, 1fr);
+      gap: 6px;
+      align-items: center;
+      margin-bottom: 6px;
+    }
+
+    .market-row.uo {
+      grid-template-columns: 58px repeat(2, 1fr);
+    }
+
+    .market-label {
+      font-size: 10.5px;
+      font-weight: 700;
+      color: var(--text-muted);
+      text-align: center;
+      background: var(--bg-input);
+      padding: 6px 2px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+    }
+
+    .odd-btn {
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 6px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 1px;
+      position: relative;
+      transition: all 0.15s ease;
+    }
+
+    .odd-btn:hover {
+      border-color: var(--border-light);
+      background: var(--bg-card-hover);
+    }
+
+    .odd-btn.in-zone {
+      border-color: rgba(245, 158, 11, 0.45);
+      background: rgba(245, 158, 11, 0.06);
+    }
+
+    .odd-btn.selected {
+      background: rgba(59, 130, 246, 0.22);
+      border-color: var(--accent-blue);
+      box-shadow: 0 0 0 1px var(--accent-blue);
+    }
+
+    .odd-name {
+      font-size: 10.5px;
+      color: var(--text-secondary);
+      font-weight: 600;
+    }
+
+    .odd-btn.selected .odd-name {
+      color: #bfdbfe;
+    }
+
+    .odd-val {
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--text-primary);
+    }
+
+    .odd-btn.in-zone .odd-val {
+      color: var(--accent-amber);
+    }
+
+    .odd-btn.selected .odd-val {
+      color: #fff;
+    }
+
+    /* 수동 조합 하단 고정 바 (탭2 내부) */
+    .slip-card {
+      background: linear-gradient(180deg, #16233b, #10192b);
+      border: 1px solid var(--accent-blue);
+      border-radius: var(--radius-lg);
+      padding: 14px;
+      margin-bottom: 14px;
+      box-shadow: 0 6px 24px rgba(0, 0, 0, 0.45);
+    }
+
+    .slip-picks {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin: 10px 0;
+    }
+
+    .slip-pick-item {
+      background: rgba(9, 14, 26, 0.65);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+    }
+
+    .slip-calc-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin: 10px 0;
+    }
+
+    .slip-stat {
+      background: rgba(9, 14, 26, 0.65);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+    }
+
+    /* =====================================================================
+       5. 탭 3: 구매 가계부 & 통계
+       ===================================================================== */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    @media (min-width: 640px) {
+      .stats-grid {
+        grid-template-columns: repeat(5, 1fr);
+      }
+    }
+
+    .stat-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 12px;
+    }
+
+    .stat-label {
+      font-size: 11px;
+      color: var(--text-secondary);
+      margin-bottom: 4px;
+    }
+
+    .stat-value {
+      font-size: 16px;
+      font-weight: 800;
+    }
+
+    /* 간단한 SVG/CSS 바 차트 */
+    .chart-bars {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .chart-row {
+      display: grid;
+      grid-template-columns: 74px 1fr 68px;
+      align-items: center;
+      gap: 8px;
+      font-size: 11.5px;
+    }
+
+    .bar-track {
+      height: 10px;
+      background: var(--bg-input);
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+
+    .bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.35s ease;
+    }
+
+    /* 가계부 리스트 */
+    .ledger-item {
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 12px;
+      margin-bottom: 8px;
+    }
+
+    .ledger-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+
+    .ledger-summary {
+      font-size: 12.5px;
+      color: var(--text-primary);
+      line-height: 1.5;
+      margin-bottom: 8px;
+    }
+
+    .ledger-bottom {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding-top: 8px;
+      border-top: 1px dashed var(--border);
+      font-size: 12px;
+    }
+
+    .status-group {
+      display: flex;
+      gap: 4px;
+    }
+
+    .status-btn {
+      padding: 4px 8px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 700;
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: var(--text-secondary);
+    }
+
+    .status-btn.active-pending { background: rgba(148, 163, 184, 0.22); color: #e2e8f0; border-color: #64748b; }
+    .status-btn.active-win { background: var(--accent-emerald-bg); color: #34d399; border-color: var(--accent-emerald); }
+    .status-btn.active-lose { background: var(--accent-rose-bg); color: #fb7185; border-color: var(--accent-rose); }
+    .status-btn.active-cancel { background: var(--accent-amber-bg); color: #fbbf24; border-color: var(--accent-amber); }
+
+    .backup-actions {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    @media (max-width: 480px) {
+      .backup-actions {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* =====================================================================
+       6. 모달 & 토스트
+       ===================================================================== */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.68);
+      backdrop-filter: blur(4px);
+      z-index: 100;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-box {
+      width: 100%;
+      max-width: 440px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-lg);
+      padding: 18px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+    }
+
+    .modal-title {
+      font-size: 16px;
+      font-weight: 800;
+      margin-bottom: 6px;
+    }
+
+    .modal-input {
+      width: 100%;
+      background: var(--bg-input);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+      font-size: 13px;
+      margin: 10px 0;
+      outline: none;
+    }
+
+    .modal-input:focus {
+      border-color: var(--accent-blue);
+    }
+
+    .toast-container {
+      position: fixed;
+      top: 72px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 200;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      width: calc(100% - 28px);
+      max-width: 400px;
+      pointer-events: none;
+    }
+
+    .toast {
+      background: #1e293b;
+      border: 1px solid var(--border-light);
+      color: #fff;
+      padding: 11px 14px;
+      border-radius: var(--radius-md);
+      font-size: 13px;
+      font-weight: 600;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      animation: toastIn 0.25s ease;
+    }
+
+    .toast.success { border-left: 4px solid var(--accent-emerald); }
+    .toast.warn { border-left: 4px solid var(--accent-amber); }
+    .toast.error { border-left: 4px solid var(--accent-rose); }
+    .toast.info { border-left: 4px solid var(--accent-blue); }
+
+    @keyframes toastIn {
+      from { opacity: 0; transform: translateY(-10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 28px 16px;
+      color: var(--text-muted);
+      font-size: 13px;
+    }
+
+    .spin {
+      animation: spin 0.8s linear infinite;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 상단 헤더 -->
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="brand">
+        <div class="brand-logo">T</div>
+        <div class="brand-text">
+          <h1>TotoSplit Pro</h1>
+          <div class="brand-round">
+            <span class="dot-live"></span>
+            <span id="headerRoundText">2026년 150회차</span>
+            <span id="headerUpdateText" style="color: var(--text-muted); font-weight: 500;">· 방금</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <button id="btnAutoUpdate" class="btn-header primary" title="최신 회차 데이터 불러오기">
+          <svg id="updateIcon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"></path>
+            <path d="M21 3v5h-5"></path>
+          </svg>
+          <span>자동 업데이트</span>
+        </button>
+        <button id="btnOpenSettings" class="btn-icon-only" title="JSON URL 설정">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3"></circle>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 메인 컨테이너 -->
+  <main class="container">
+
+    <!-- =================================================================
+         탭 1: 자동 추천 & 폴더 분할
+         ================================================================= -->
+    <section id="tab-recommend" class="tab-panel active">
+
+      <!-- 예산 및 비율 설정 카드 -->
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">회차당 총 예산 & 분할 비율</div>
+            <div class="card-subtitle">회차당 최대 100,000원 제한 · 폴더당 최대 4경기 준수</div>
+          </div>
+          <span class="badge badge-cyan">천원 단위 반올림</span>
+        </div>
+
+        <div class="budget-top">
+          <div class="budget-display tabular" id="budgetDisplayText">100,000원</div>
+          <div class="budget-controls">
+            <button class="btn-step" id="btnBudgetMinus" aria-label="1만원 감소">−</button>
+            <input type="number" id="budgetInput" class="budget-input-num tabular" value="100000" min="10000" max="100000" step="1000" />
+            <button class="btn-step" id="btnBudgetPlus" aria-label="1만원 증가">+</button>
+          </div>
+        </div>
+
+        <input type="range" id="budgetSlider" class="slider" min="10000" max="100000" step="10000" value="100000" />
+
+        <!-- 시각 비율 바 -->
+        <div class="ratio-bar">
+          <div id="ratioSegMain" class="ratio-seg-main" style="width: 60%"></div>
+          <div id="ratioSegIns" class="ratio-seg-ins" style="width: 25%"></div>
+          <div id="ratioSegUpset" class="ratio-seg-upset" style="width: 15%"></div>
+        </div>
+
+        <!-- 비율 조절기 (합계 100% 자동 유지) -->
+        <div class="ratio-grid">
+          <div class="ratio-box">
+            <div class="ratio-label"><span class="dot" style="background: var(--accent-blue)"></span>주력</div>
+            <div class="ratio-stepper">
+              <button data-ratio="main" data-delta="-5">−</button>
+              <span class="ratio-val tabular" id="ratioMainVal">60%</span>
+              <button data-ratio="main" data-delta="5">+</button>
+            </div>
+            <div class="ratio-amt tabular" id="ratioMainAmt">60,000원</div>
+          </div>
+
+          <div class="ratio-box">
+            <div class="ratio-label"><span class="dot" style="background: var(--accent-emerald)"></span>보험</div>
+            <div class="ratio-stepper">
+              <button data-ratio="ins" data-delta="-5">−</button>
+              <span class="ratio-val tabular" id="ratioInsVal">25%</span>
+              <button data-ratio="ins" data-delta="5">+</button>
+            </div>
+            <div class="ratio-amt tabular" id="ratioInsAmt">25,000원</div>
+          </div>
+
+          <div class="ratio-box">
+            <div class="ratio-label"><span class="dot" style="background: var(--accent-rose)"></span>역배 믹스</div>
+            <div class="ratio-stepper">
+              <button data-ratio="upset" data-delta="-5">−</button>
+              <span class="ratio-val tabular" id="ratioUpsetVal">15%</span>
+              <button data-ratio="upset" data-delta="5">+</button>
+            </div>
+            <div class="ratio-amt tabular" id="ratioUpsetAmt">15,000원</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 추천 폴더 3개 카드 -->
+      <div class="folders-grid" id="foldersGrid">
+        <!-- JS로 렌더링 -->
+      </div>
+
+      <!-- 손익분기점 시뮬레이션 박스 -->
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">손익분기점 시뮬레이션</div>
+            <div class="card-subtitle">적중 시나리오별 총 회수금 및 순수익(ROI) 자동 계산</div>
+          </div>
+          <span class="badge badge-amber">총 투자 <span id="simTotalInvestText" class="tabular">100,000</span>원</span>
+        </div>
+
+        <div class="sim-grid" id="simGrid">
+          <!-- JS로 렌더링 -->
+        </div>
+      </div>
+
+      <button id="btnRegisterAllFolders" class="btn btn-primary" style="margin-bottom: 12px;">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 5v14M5 12h14"></path>
+        </svg>
+        이 3개 폴더 가계부에 일괄 등록
+      </button>
+    </section>
+
+    <!-- =================================================================
+         탭 2: 전체 경기 & 수동 조합
+         ================================================================= -->
+    <section id="tab-manual" class="tab-panel">
+
+      <!-- 수동 조합 슬립 카드 -->
+      <div class="slip-card">
+        <div class="card-header" style="margin-bottom: 4px;">
+          <div class="card-title">
+            수동 조합 슬립
+            <span class="badge badge-blue tabular" id="slipCountBadge">0 / 4 경기</span>
+          </div>
+          <button id="btnClearSlip" class="btn btn-outline btn-sm">전체 비우기</button>
+        </div>
+
+        <div id="slipPicksContainer" class="slip-picks">
+          <div class="empty-state" style="padding: 12px 0;">아래 경기에서 배당을 눌러 최대 4경기까지 조합하세요.</div>
+        </div>
+
+        <div class="slip-calc-row">
+          <div class="slip-stat">
+            <div class="stat-label">합산 배당률</div>
+            <div class="stat-value tabular" style="color: var(--accent-amber);" id="slipTotalOdds">1.00배</div>
+          </div>
+          <div class="slip-stat">
+            <div class="stat-label">예상 수령액</div>
+            <div class="stat-value tabular" style="color: var(--accent-emerald);" id="slipEstPayout">0원</div>
+          </div>
+        </div>
+
+        <div style="display: flex; gap: 8px; align-items: center;">
+          <input type="number" id="manualStakeInput" class="budget-input-num tabular" style="flex: 1; height: 42px;" value="10000" min="1000" max="100000" step="1000" placeholder="투입 금액" />
+          <button id="btnRegisterManual" class="btn btn-emerald" style="flex: 1.4; height: 42px;">
+            가계부에 개별 등록
+          </button>
+        </div>
+      </div>
+
+      <!-- 리그/특성 필터 -->
+      <div class="filter-pills" id="matchFilterPills">
+        <button class="pill active" data-filter="all">전체 (10)</button>
+        <button class="pill" data-filter="zone">1.66~2.25 구간</button>
+        <button class="pill" data-filter="upset">역배 추천</button>
+        <button class="pill" data-filter="EPL">EPL</button>
+        <button class="pill" data-filter="LALIGA">라리가</button>
+        <button class="pill" data-filter="SERIE">세리에A</button>
+        <button class="pill" data-filter="BUNDES">분데스</button>
+        <button class="pill" data-filter="UCL">UCL</button>
+      </div>
+
+      <!-- 경기 리스트 -->
+      <div id="matchesList">
+        <!-- JS로 렌더링 -->
+      </div>
+    </section>
+
+    <!-- =================================================================
+         탭 3: 구매 가계부 & 통계
+         ================================================================= -->
+    <section id="tab-ledger" class="tab-panel">
+
+      <!-- 요약 통계 카드 -->
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-label">총 누적 투자금</div>
+          <div class="stat-value tabular" id="statInvest">0원</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">총 누적 회수금</div>
+          <div class="stat-value tabular" style="color: var(--accent-cyan);" id="statReturn">0원</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">순수익</div>
+          <div class="stat-value tabular" id="statProfit">0원</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">누적 수익률(ROI)</div>
+          <div class="stat-value tabular" id="statRoi">0.0%</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">적중률</div>
+          <div class="stat-value tabular" style="color: var(--accent-amber);" id="statHitRate">0.0%</div>
+        </div>
+      </div>
+
+      <!-- 유형별 ROI 바 차트 (순수 CSS) -->
+      <div class="card">
+        <div class="card-header" style="margin-bottom: 6px;">
+          <div class="card-title">폴더 유형별 회수 현황</div>
+          <span class="badge badge-gray">정산 완료 기준</span>
+        </div>
+        <div class="chart-bars" id="typeChartBars">
+          <!-- JS로 렌더링 -->
+        </div>
+      </div>
+
+      <!-- 데이터 백업 및 관리 -->
+      <div class="card">
+        <div class="card-header" style="margin-bottom: 10px;">
+          <div class="card-title">데이터 백업 및 내보내기</div>
+          <span class="badge badge-emerald">localStorage 자동 저장</span>
+        </div>
+        <div class="backup-actions">
+          <button id="btnExportJson" class="btn btn-outline btn-sm" style="width: 100%;">JSON 백업 내보내기</button>
+          <button id="btnImportJson" class="btn btn-outline btn-sm" style="width: 100%;">JSON 복원 불러오기</button>
+          <button id="btnExportCsv" class="btn btn-outline btn-sm" style="width: 100%;">CSV 내보내기</button>
+        </div>
+        <input type="file" id="importFileInput" accept=".json,application/json" style="display: none;" />
+      </div>
+
+      <!-- 구매 내역 리스트 -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">
+            구매 내역
+            <span class="badge badge-blue tabular" id="ledgerCountBadge">0건</span>
+          </div>
+          <button id="btnResetLedger" class="btn btn-outline btn-sm" style="color: var(--accent-rose);">전체 삭제</button>
+        </div>
+        <div id="ledgerList">
+          <!-- JS로 렌더링 -->
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- 하단 탭 네비게이션 -->
+  <nav class="bottom-nav">
+    <div class="bottom-nav-inner">
+      <button class="nav-item active" data-tab="recommend">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"></path>
+        </svg>
+        <span>자동 추천 & 분할</span>
+      </button>
+      <button class="nav-item" data-tab="manual">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="4" width="18" height="16" rx="2"></rect>
+          <line x1="7" y1="9" x2="17" y2="9"></line>
+          <line x1="7" y1="13" x2="17" y2="13"></line>
+          <line x1="7" y1="17" x2="12" y2="17"></line>
+        </svg>
+        <span>전체 경기 & 조합</span>
+        <span class="nav-badge" id="navSlipBadge" style="display: none;">0</span>
+      </button>
+      <button class="nav-item" data-tab="ledger">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
+          <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
+        </svg>
+        <span>가계부 & 통계</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- JSON URL 설정 모달 -->
+  <div id="settingsModal" class="modal-backdrop">
+    <div class="modal-box">
+      <div class="modal-title">자동 업데이트 JSON URL 설정</div>
+      <div class="card-subtitle">
+        GitHub Actions 등에서 자동 생성한 <code>latest_round.json</code> 주소를 입력하면 [자동 업데이트] 클릭 시 실제 회차 데이터를 불러옵니다. 비워두면 내장 샘플 데이터를 사용합니다.
+      </div>
+      <input type="url" id="jsonUrlInput" class="modal-input" placeholder="https://raw.githubusercontent.com/.../latest_round.json" />
+      <div style="display: flex; gap: 8px; margin-top: 8px;">
+        <button id="btnCancelSettings" class="btn btn-outline btn-sm" style="flex: 1;">취소</button>
+        <button id="btnSaveSettings" class="btn btn-primary btn-sm" style="flex: 1;">저장</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 토스트 컨테이너 -->
+  <div id="toastContainer" class="toast-container"></div>
+
+  <script>
+    /* =====================================================================
+       TotoSplit Pro 핵심 애플리케이션 로직 (순수 Vanilla JS)
+       ===================================================================== */
+    const STORAGE_KEY_LEDGER = 'totosplit_ledger_v1';
+    const STORAGE_KEY_URL = 'totosplit_json_url_v1';
+    const MAX_BUDGET = 100000;
+    const MAX_GAMES = 4;
+
+    // 내장 샘플 회차 데이터 (축구 10경기)
+    const SAMPLE_ROUNDS = [
+      {
+        roundName: '2026년 150회차',
+        updatedAt: '방금 전',
+        matches: [
+          {
+            id: 'M01', league: 'EPL', time: '12/23 00:00', home: '아스널', away: '아스톤 빌라',
+            isUpsetCandidate: false,
+            odds: {
+              wdl: { home: 1.72, draw: 3.45, away: 3.90 },
+              handi: { line: '-1.0', home: 2.85, draw: 3.30, away: 2.02 },
+              uo: { line: '2.5', under: 1.88, over: 1.74 }
+            }
+          },
+          {
+            id: 'M02', league: 'EPL', time: '12/23 02:30', home: '리버풀', away: '뉴캐슬',
+            isUpsetCandidate: false,
+            odds: {
+              wdl: { home: 1.68, draw: 3.60, away: 3.85 },
+              handi: { line: '-1.0', home: 2.72, draw: 3.40, away: 2.10 },
+              uo: { line: '2.5', under: 2.15, over: 1.56 }
+            }
+          },
+          {
+            id: 'M03', league: 'LALIGA', time: '12/23 04:00', home: '레알 소시에다드', away: '아틀레티코',
+            isUpsetCandidate: true, upsetNote: '원정 강세 · 배당가치',
+            odds: {
+              wdl: { home: 2.95, draw: 3.05, away: 2.24 },
+              handi: { line: '+1.0', home: 1.52, draw: 3.65, away: 4.50 },
+              uo: { line: '2.5', under: 1.62, over: 2.08 }
+            }
+          },
+          {
+            id: 'M04', league: 'SERIE', time: '12/23 02:00', home: '인터 밀란', away: '라치오',
+            isUpsetCandidate: false,
+            odds: {
+              wdl: { home: 1.76, draw: 3.35, away: 3.70 },
+              handi: { line: '-1.0', home: 3.05, draw: 3.25, away: 1.92 },
+              uo: { line: '2.5', under: 1.82, over: 1.80 }
+            }
+          },
+          {
+            id: 'M05', league: 'BUNDES', time: '12/23 03:30', home: '도르트문트', away: '라이프치히',
+            isUpsetCandidate: true, upsetNote: '최근 5경기 무패 흐름',
+            odds: {
+              wdl: { home: 2.18, draw: 3.40, away: 2.68 },
+              handi: { line: '-1.0', home: 3.85, draw: 3.60, away: 1.64 },
+              uo: { line: '2.5', under: 2.22, over: 1.52 }
+            }
+          },
+          {
+            id: 'M06', league: 'UCL', time: '12/23 05:00', home: '바르셀로나', away: 'PSG',
+            isUpsetCandidate: false,
+            odds: {
+              wdl: { home: 1.94, draw: 3.45, away: 3.10 },
+              handi: { line: '-1.0', home: 3.40, draw: 3.55, away: 1.78 },
+              uo: { line: '2.5', under: 2.10, over: 1.59 }
+            }
+          },
+          {
+            id: 'M07', league: 'EPL', time: '12/24 00:30', home: '첼시', away: '토트넘',
+            isUpsetCandidate: true, upsetNote: '더비전 역배 변수',
+            odds: {
+              wdl: { home: 2.04, draw: 3.50, away: 2.90 },
+              handi: { line: '-1.0', home: 3.55, draw: 3.65, away: 1.72 },
+              uo: { line: '2.5', under: 2.25, over: 1.50 }
+            }
+          },
+          {
+            id: 'M08', league: 'LALIGA', time: '12/24 02:45', home: '빌바오', away: '세비야',
+            isUpsetCandidate: false,
+            odds: {
+              wdl: { home: 1.81, draw: 3.20, away: 3.65 },
+              handi: { line: '-1.0', home: 3.25, draw: 3.20, away: 1.88 },
+              uo: { line: '2.5', under: 1.69, over: 1.95 }
+            }
+          },
+          {
+            id: 'M09', league: 'SERIE', time: '12/24 04:45', home: 'AC 밀란', away: '유벤투스',
+            isUpsetCandidate: false,
+            odds: {
+              wdl: { home: 2.38, draw: 3.00, away: 2.65 },
+              handi: { line: '-1.0', home: 4.65, draw: 3.60, away: 1.54 },
+              uo: { line: '2.5', under: 1.66, over: 2.00 }
+            }
+          },
+          {
+            id: 'M10', league: 'BUNDES', time: '12/24 05:00', home: '레버쿠젠', away: '슈투트가르트',
+            isUpsetCandidate: false,
+            odds: {
+              wdl: { home: 1.70, draw: 3.65, away: 3.75 },
+              handi: { line: '-1.0', home: 2.75, draw: 3.50, away: 2.04 },
+              uo: { line: '2.5', under: 2.20, over: 1.53 }
+            }
+          }
+        ]
+      }
+    ];
+
+    // 앱 상태
+    const state = {
+      roundData: SAMPLE_ROUNDS[0],
+      budget: 100000,
+      ratios: { main: 60, ins: 25, upset: 15 },
+      generatedFolders: [],
+      manualSlip: [], // [{ matchId, league, home, away, market, label, odd }]
+      activeFilter: 'all',
+      ledger: []
+    };
+
+    /* ---------------------------------------------------------------------
+       유틸리티 함수
+       --------------------------------------------------------------------- */
+    const fmt = (n) => Math.round(n).toLocaleString('ko-KR');
+    const roundToThousand = (n) => Math.round(n / 1000) * 1000;
+    const isInTargetZone = (odd) => odd >= 1.66 && odd <= 2.25;
+
+    function getTimestamp() {
+      const now = new Date();
+      const pad = (v) => String(v).padStart(2, '0');
+      return `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}_${pad(now.getHours())}${pad(now.getMinutes())}`;
+    }
+
+    function showToast(msg, type = 'info') {
+      const container = document.getElementById('toastContainer');
+      const el = document.createElement('div');
+      el.className = `toast ${type}`;
+      el.innerHTML = `<span>${msg}</span>`;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transform = 'translateY(-8px)';
+        el.style.transition = 'all 0.25s ease';
+        setTimeout(() => el.remove(), 260);
+      }, 2600);
+    }
+
+    function saveLedger() {
+      try {
+        localStorage.setItem(STORAGE_KEY_LEDGER, JSON.stringify(state.ledger));
+      } catch (e) {
+        showToast('저장 공간이 부족하여 기록을 저장할 수 없습니다.', 'error');
+      }
+    }
+
+    function loadLedger() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY_LEDGER);
+        if (raw) {
+          state.ledger = JSON.parse(raw);
+        } else {
+          // 초기 체험용 샘플 가계부 3건
+          state.ledger = [
+            {
+              id: 'L1',
+              round: '2026년 149회차',
+              date: '2026-12-19',
+              type: '주력',
+              summary: '아스널 승(1.72) × 인터밀란 승(1.76)',
+              odds: 3.03,
+              stake: 60000,
+              status: 'win'
+            },
+            {
+              id: 'L2',
+              round: '2026년 149회차',
+              date: '2026-12-19',
+              type: '보험',
+              summary: '아스널 언더2.5(1.88) × 빌바오 승(1.81)',
+              odds: 3.40,
+              stake: 25000,
+              status: 'lose'
+            },
+            {
+              id: 'L3',
+              round: '2026년 149회차',
+              date: '2026-12-19',
+              type: '역배 믹스',
+              summary: '리버풀 승(1.68) × 레버쿠젠 승(1.70) × 도르트문트 역배(2.68)',
+              odds: 7.65,
+              stake: 15000,
+              status: 'lose'
+            }
+          ];
+          saveLedger();
+        }
+      } catch (e) {
+        state.ledger = [];
+      }
+    }
+
+    /* ---------------------------------------------------------------------
+       천원 단위 반올림으로 합계가 정확히 budget과 일치하도록 배분
+       --------------------------------------------------------------------- */
+    function allocateAmounts(budget, ratios) {
+      const safeBudget = Math.min(MAX_BUDGET, Math.max(1000, roundToThousand(budget)));
+      let mainAmt = roundToThousand((safeBudget * ratios.main) / 100);
+      let insAmt = roundToThousand((safeBudget * ratios.ins) / 100);
+      let upsetAmt = safeBudget - mainAmt - insAmt;
+      if (upsetAmt < 0) {
+        mainAmt += upsetAmt;
+        upsetAmt = 0;
+      }
+      return { main: mainAmt, ins: insAmt, upset: upsetAmt };
+    }
+
+    /* ---------------------------------------------------------------------
+       탭 1: 자동 추천 3개 폴더 생성 알고리즘 (최대 4경기 엄격 준수)
+       --------------------------------------------------------------------- */
+    function buildRecommendedFolders() {
+      const m = state.roundData.matches;
+      const amounts = allocateAmounts(state.budget, state.ratios);
+
+      // 주력 후보: 1.66~2.25 구간 우선 안정 조합 (3경기)
+      const mainPicks = [
+        { match: m[0], market: '승무패', sel: '아스널 승', odd: m[0].odds.wdl.home },
+        { match: m[1], market: '승무패', sel: '리버풀 승', odd: m[1].odds.wdl.home },
+        { match: m[3], market: '승무패', sel: '인터밀란 승', odd: m[3].odds.wdl.home }
+      ].slice(0, MAX_GAMES);
+
+      // 보험 후보: 주력 1경기를 핸디/언오버 크로스 분산 (3경기)
+      const insPicks = [
+        { match: m[0], market: '언더/오버', sel: 'U 2.5 (크로스)', odd: m[0].odds.uo.under },
+        { match: m[7], market: '승무패', sel: '빌바오 승', odd: m[7].odds.wdl.home },
+        { match: m[9], market: '승무패', sel: '레버쿠젠 승', odd: m[9].odds.wdl.home }
+      ].slice(0, MAX_GAMES);
+
+      // 역배 믹스: 주력 픽 + 역배 후보 1경기 필수 포함 (4경기 이하)
+      const upsetMatch = m.find(x => x.isUpsetCandidate) || m[2];
+      const upsetPicks = [
+        { match: m[0], market: '승무패', sel: '아스널 승', odd: m[0].odds.wdl.home },
+        { match: m[3], market: '승무패', sel: '인터밀란 승', odd: m[3].odds.wdl.home },
+        { match: upsetMatch, market: '역배 추천', sel: `${upsetMatch.away} 승 (역배)`, odd: upsetMatch.odds.wdl.away, isUpset: true }
+      ].slice(0, MAX_GAMES);
+
+      const calcOdds = (picks) => {
+        const raw = picks.reduce((acc, p) => acc * p.odd, 1);
+        return Math.round(raw * 100) / 100;
+      };
+
+      const mainOdds = calcOdds(mainPicks);
+      const insOdds = calcOdds(insPicks);
+      const upsetOdds = calcOdds(upsetPicks);
+
+      state.generatedFolders = [
+        {
+          key: 'main',
+          type: '주력',
+          cssClass: 'type-main',
+          badgeClass: 'badge-blue',
+          title: '주력 폴더',
+          desc: '1.66~2.25 구간 우선 안정 조합',
+          picks: mainPicks,
+          odds: mainOdds,
+          stake: amounts.main,
+          payout: Math.round(amounts.main * mainOdds)
+        },
+        {
+          key: 'ins',
+          type: '보험',
+          cssClass: 'type-ins',
+          badgeClass: 'badge-emerald',
+          title: '보험 폴더',
+          desc: '주력 1경기 언오버/핸디 크로스 분산',
+          picks: insPicks,
+          odds: insOdds,
+          stake: amounts.ins,
+          payout: Math.round(amounts.ins * insOdds)
+        },
+        {
+          key: 'upset',
+          type: '역배 믹스',
+          cssClass: 'type-upset',
+          badgeClass: 'badge-rose',
+          title: '역배 믹스 폴더',
+          desc: '주력 픽 + 역배 후보 1경기 고회수 조합',
+          picks: upsetPicks,
+          odds: upsetOdds,
+          stake: amounts.upset,
+          payout: Math.round(amounts.upset * upsetOdds)
+        }
+      ];
+    }
+
+    function renderRecommendTab() {
+      buildRecommendedFolders();
+
+      // 예산 UI 업데이트
+      document.getElementById('budgetDisplayText').textContent = `${fmt(state.budget)}원`;
+      document.getElementById('budgetInput').value = state.budget;
+      document.getElementById('budgetSlider').value = state.budget;
+
+      const amounts = allocateAmounts(state.budget, state.ratios);
+      document.getElementById('ratioSegMain').style.width = `${state.ratios.main}%`;
+      document.getElementById('ratioSegIns').style.width = `${state.ratios.ins}%`;
+      document.getElementById('ratioSegUpset').style.width = `${state.ratios.upset}%`;
+
+      document.getElementById('ratioMainVal').textContent = `${state.ratios.main}%`;
+      document.getElementById('ratioInsVal').textContent = `${state.ratios.ins}%`;
+      document.getElementById('ratioUpsetVal').textContent = `${state.ratios.upset}%`;
+      document.getElementById('ratioMainAmt').textContent = `${fmt(amounts.main)}원`;
+      document.getElementById('ratioInsAmt').textContent = `${fmt(amounts.ins)}원`;
+      document.getElementById('ratioUpsetAmt').textContent = `${fmt(amounts.upset)}원`;
+
+      // 폴더 카드 렌더링
+      const grid = document.getElementById('foldersGrid');
+      grid.innerHTML = state.generatedFolders.map(folder => {
+        const recoverPct = state.budget > 0 ? ((folder.payout / state.budget) * 100).toFixed(1) : '0.0';
+        const picksHtml = folder.picks.map(p => `
+          <div class="pick-item">
+            <div class="pick-meta">
+              <span>${p.match.league} · ${p.match.time}</span>
+              ${p.isUpset ? '<span class="badge badge-rose">역배</span>' : (isInTargetZone(p.odd) ? '<span class="badge badge-amber">1.66~2.25</span>' : `<span class="badge badge-gray">${p.market}</span>`)}
+            </div>
+            <div class="pick-match">${p.match.home} vs ${p.match.away}</div>
+            <div class="pick-bottom">
+              <span class="pick-selection">${p.sel}</span>
+              <span class="pick-odd tabular">${p.odd.toFixed(2)}</span>
+            </div>
+          </div>
+        `).join('');
+
+        return `
+          <div class="folder-card ${folder.cssClass}">
+            <div class="folder-head">
+              <div>
+                <div class="folder-title">
+                  ${folder.title}
+                  <span class="badge ${folder.badgeClass}">${folder.picks.length}경기</span>
+                </div>
+                <div class="folder-desc">${folder.desc}</div>
+              </div>
+            </div>
+            <div class="folder-picks">${picksHtml}</div>
+            <div class="folder-foot">
+              <div class="foot-row">
+                <span class="foot-label">합산 배당률</span>
+                <span class="foot-val tabular" style="color: var(--accent-amber);">${folder.odds.toFixed(2)}배</span>
+              </div>
+              <div class="foot-row">
+                <span class="foot-label">배분 금액</span>
+                <span class="foot-val tabular">${fmt(folder.stake)}원</span>
+              </div>
+              <div class="foot-row">
+                <span class="foot-label">예상 수령액</span>
+                <span class="foot-payout tabular">${fmt(folder.payout)}원</span>
+              </div>
+              <div class="foot-row">
+                <span class="foot-label">총 투자 대비 회수율</span>
+                <span class="foot-val tabular" style="color: ${Number(recoverPct) >= 100 ? 'var(--accent-emerald)' : 'var(--accent-amber)'};">${recoverPct}%</span>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      // 손익분기점 시뮬레이션
+      const [fMain, fIns, fUpset] = state.generatedFolders;
+      const totalInvest = fMain.stake + fIns.stake + fUpset.stake;
+      document.getElementById('simTotalInvestText').textContent = fmt(totalInvest);
+
+      const scenarios = [
+        { name: '주력만 적중 시', ret: fMain.payout },
+        { name: '보험만 적중 시', ret: fIns.payout },
+        { name: '역배 믹스만 적중 시', ret: fUpset.payout },
+        { name: '주력+보험 동시 적중', ret: fMain.payout + fIns.payout }
+      ];
+
+      document.getElementById('simGrid').innerHTML = scenarios.map(s => {
+        const profit = s.ret - totalInvest;
+        const roi = totalInvest > 0 ? ((profit / totalInvest) * 100).toFixed(1) : '0.0';
+        const cls = profit > 0 ? 'text-plus' : (profit === 0 ? 'text-even' : 'text-minus');
+        const sign = profit > 0 ? '+' : '';
+        return `
+          <div class="sim-box">
+            <div class="sim-case">${s.name}</div>
+            <div class="sim-return tabular">${fmt(s.ret)}원</div>
+            <div class="sim-profit tabular ${cls}">${sign}${fmt(profit)}원 (${sign}${roi}%)</div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    /* ---------------------------------------------------------------------
+       탭 2: 전체 경기 & 수동 조합 렌더링
+       --------------------------------------------------------------------- */
+    function isOddSelected(matchId, market, label) {
+      return state.manualSlip.some(p => p.matchId === matchId && p.market === market && p.label === label);
+    }
+
+    function toggleSlipPick(matchId, market, label, odd) {
+      const existingIdx = state.manualSlip.findIndex(p => p.matchId === matchId);
+      if (existingIdx !== -1) {
+        const same = state.manualSlip[existingIdx].market === market && state.manualSlip[existingIdx].label === label;
+        if (same) {
+          state.manualSlip.splice(existingIdx, 1);
+          renderManualTab();
+          return;
+        }
+        // 같은 경기의 다른 마킹으로 교체
+        const m = state.roundData.matches.find(x => x.id === matchId);
+        state.manualSlip[existingIdx] = { matchId, league: m.league, home: m.home, away: m.away, market, label, odd };
+        renderManualTab();
+        return;
+      }
+
+      if (state.manualSlip.length >= MAX_GAMES) {
+        showToast('최대 4경기까지만 조합할 수 있습니다.', 'warn');
+        return;
+      }
+
+      const m = state.roundData.matches.find(x => x.id === matchId);
+      state.manualSlip.push({ matchId, league: m.league, home: m.home, away: m.away, market, label, odd });
+      renderManualTab();
+    }
+
+    function renderManualTab() {
+      // 슬립 배지 업데이트
+      const count = state.manualSlip.length;
+      document.getElementById('slipCountBadge').textContent = `${count} / 4 경기`;
+      const navBadge = document.getElementById('navSlipBadge');
+      navBadge.style.display = count > 0 ? 'flex' : 'none';
+      navBadge.textContent = count;
+
+      // 슬립 목록
+      const slipContainer = document.getElementById('slipPicksContainer');
+      if (count === 0) {
+        slipContainer.innerHTML = `<div class="empty-state" style="padding: 12px 0;">아래 경기에서 배당을 눌러 최대 4경기까지 조합하세요.</div>`;
+      } else {
+        slipContainer.innerHTML = state.manualSlip.map((p, idx) => `
+          <div class="slip-pick-item">
+            <div>
+              <div style="font-weight: 700;">${p.home} vs ${p.away}</div>
+              <div style="font-size: 11px; color: #93c5fd;">${p.market} · ${p.label}</div>
+            </div>
+            <div style="display: flex; align-items: center; gap: 8px;">
+              <span class="tabular" style="font-weight: 800; color: var(--accent-amber);">${p.odd.toFixed(2)}</span>
+              <button data-remove-slip="${idx}" style="color: var(--text-muted); font-size: 15px; padding: 2px 4px;">✕</button>
+            </div>
+          </div>
+        `).join('');
+      }
+
+      const totalOdds = count === 0 ? 1 : Math.round(state.manualSlip.reduce((acc, p) => acc * p.odd, 1) * 100) / 100;
+      const stake = Math.min(MAX_BUDGET, Math.max(0, Number(document.getElementById('manualStakeInput').value) || 0));
+      document.getElementById('slipTotalOdds').textContent = `${totalOdds.toFixed(2)}배`;
+      document.getElementById('slipEstPayout').textContent = count === 0 ? '0원' : `${fmt(stake * totalOdds)}원`;
+
+      // 필터링된 경기 리스트
+      const filtered = state.roundData.matches.filter(m => {
+        if (state.activeFilter === 'all') return true;
+        if (state.activeFilter === 'upset') return m.isUpsetCandidate;
+        if (state.activeFilter === 'zone') {
+          const allOdds = [
+            m.odds.wdl.home, m.odds.wdl.draw, m.odds.wdl.away,
+            m.odds.handi.home, m.odds.handi.draw, m.odds.handi.away,
+            m.odds.uo.under, m.odds.uo.over
+          ];
+          return allOdds.some(isInTargetZone);
+        }
+        return m.league === state.activeFilter;
+      });
+
+      const listEl = document.getElementById('matchesList');
+      listEl.innerHTML = filtered.map(m => {
+        const btn = (market, label, name, odd) => {
+          const sel = isOddSelected(m.id, market, label) ? 'selected' : '';
+          const zone = isInTargetZone(odd) ? 'in-zone' : '';
+          return `
+            <button class="odd-btn ${zone} ${sel}" data-pick="${m.id}|${market}|${label}|${odd}">
+              <span class="odd-name">${name}</span>
+              <span class="odd-val tabular">${odd.toFixed(2)}</span>
+            </button>
+          `;
+        };
+
+        return `
+          <div class="match-card">
+            <div class="match-head">
+              <span>${m.league} · ${m.time}</span>
+              <div style="display: flex; gap: 4px;">
+                ${m.isUpsetCandidate ? `<span class="badge badge-rose">역배 추천</span>` : ''}
+                ${isInTargetZone(m.odds.wdl.home) ? `<span class="badge badge-amber">1.66~2.25</span>` : ''}
+              </div>
+            </div>
+            <div class="match-teams">
+              <span>${m.home} <span style="color: var(--text-muted); font-weight: 500; font-size: 12px;">vs</span> ${m.away}</span>
+            </div>
+
+            <div class="market-row">
+              <div class="market-label">승무패</div>
+              ${btn('승무패', `${m.home} 승`, '승', m.odds.wdl.home)}
+              ${btn('승무패', '무승부', '무', m.odds.wdl.draw)}
+              ${btn('승무패', `${m.away} 승`, '패', m.odds.wdl.away)}
+            </div>
+            <div class="market-row">
+              <div class="market-label">핸디 ${m.odds.handi.line}</div>
+              ${btn(`핸디${m.odds.handi.line}`, `${m.home} 핸승`, '핸승', m.odds.handi.home)}
+              ${btn(`핸디${m.odds.handi.line}`, '핸무', '핸무', m.odds.handi.draw)}
+              ${btn(`핸디${m.odds.handi.line}`, `${m.away} 핸패`, '핸패', m.odds.handi.away)}
+            </div>
+            <div class="market-row uo">
+              <div class="market-label">U/O ${m.odds.uo.line}</div>
+              ${btn(`U/O ${m.odds.uo.line}`, `U ${m.odds.uo.line}`, '언더', m.odds.uo.under)}
+              ${btn(`U/O ${m.odds.uo.line}`, `O ${m.odds.uo.line}`, '오버', m.odds.uo.over)}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    /* ---------------------------------------------------------------------
+       탭 3: 구매 가계부 & 통계 렌더링
+       --------------------------------------------------------------------- */
+    function renderLedgerTab() {
+      const totalInvest = state.ledger.reduce((s, r) => s + r.stake, 0);
+      let totalReturn = 0;
+      let winCount = 0;
+      let settledCount = 0;
+
+      state.ledger.forEach(r => {
+        if (r.status === 'win') {
+          totalReturn += Math.round(r.stake * r.odds);
+          winCount++;
+          settledCount++;
+        } else if (r.status === 'lose') {
+          settledCount++;
+        } else if (r.status === 'cancel') {
+          totalReturn += r.stake; // 적특(취소) 원금 환불
+        }
+      });
+
+      const profit = totalReturn - totalInvest;
+      const roi = totalInvest > 0 ? ((profit / totalInvest) * 100).toFixed(1) : '0.0';
+      const hitRate = settledCount > 0 ? ((winCount / settledCount) * 100).toFixed(1) : '0.0';
+
+      document.getElementById('statInvest').textContent = `${fmt(totalInvest)}원`;
+      document.getElementById('statReturn').textContent = `${fmt(totalReturn)}원`;
+
+      const profitEl = document.getElementById('statProfit');
+      profitEl.textContent = `${profit > 0 ? '+' : ''}${fmt(profit)}원`;
+      profitEl.style.color = profit > 0 ? 'var(--accent-emerald)' : (profit < 0 ? 'var(--accent-rose)' : 'var(--text-primary)');
+
+      const roiEl = document.getElementById('statRoi');
+      roiEl.textContent = `${Number(roi) > 0 ? '+' : ''}${roi}%`;
+      roiEl.style.color = Number(roi) > 0 ? 'var(--accent-emerald)' : (Number(roi) < 0 ? 'var(--accent-rose)' : 'var(--text-primary)');
+
+      document.getElementById('statHitRate').textContent = `${hitRate}%`;
+      document.getElementById('ledgerCountBadge').textContent = `${state.ledger.length}건`;
+
+      // 유형별 바 차트
+      const types = [
+        { name: '주력', color: 'var(--accent-blue)' },
+        { name: '보험', color: 'var(--accent-emerald)' },
+        { name: '역배 믹스', color: 'var(--accent-rose)' },
+        { name: '수동', color: 'var(--accent-purple)' }
+      ];
+
+      document.getElementById('typeChartBars').innerHTML = types.map(t => {
+        const rows = state.ledger.filter(r => r.type === t.name);
+        const inv = rows.reduce((s, r) => s + r.stake, 0);
+        const ret = rows.reduce((s, r) => s + (r.status === 'win' ? Math.round(r.stake * r.odds) : (r.status === 'cancel' ? r.stake : 0)), 0);
+        const pct = inv > 0 ? Math.round((ret / inv) * 100) : 0;
+        const barWidth = Math.min(100, pct);
+        return `
+          <div class="chart-row">
+            <span style="font-weight: 700; color: var(--text-secondary);">${t.name}</span>
+            <div class="bar-track">
+              <div class="bar-fill" style="width: ${barWidth}%; background: ${t.color};"></div>
+            </div>
+            <span class="tabular" style="text-align: right; font-weight: 700;">${pct}%</span>
+          </div>
+        `;
+      }).join('');
+
+      // 내역 리스트
+      const listEl = document.getElementById('ledgerList');
+      if (state.ledger.length === 0) {
+        listEl.innerHTML = `<div class="empty-state">등록된 구매 내역이 없습니다.<br>추천 폴더나 수동 조합에서 가계부에 등록해 보세요.</div>`;
+        return;
+      }
+
+      listEl.innerHTML = state.ledger.map(r => {
+        const typeBadge = r.type === '주력' ? 'badge-blue' : (r.type === '보험' ? 'badge-emerald' : (r.type === '역배 믹스' ? 'badge-rose' : 'badge-purple'));
+        const payout = r.status === 'win' ? Math.round(r.stake * r.odds) : (r.status === 'cancel' ? r.stake : 0);
+        return `
+          <div class="ledger-item">
+            <div class="ledger-top">
+              <div style="display: flex; align-items: center; gap: 6px;">
+                <span class="badge ${typeBadge}">${r.type}</span>
+                <span style="font-size: 11px; color: var(--text-muted);">${r.round} · ${r.date}</span>
+              </div>
+              <button data-delete-ledger="${r.id}" style="color: var(--text-muted); font-size: 12px; padding: 2px 6px;" title="삭제">삭제</button>
+            </div>
+            <div class="ledger-summary">${r.summary}</div>
+            <div class="ledger-bottom">
+              <div class="tabular">
+                <span style="color: var(--accent-amber); font-weight: 800;">${Number(r.odds).toFixed(2)}배</span>
+                <span style="color: var(--text-muted); margin: 0 4px;">|</span>
+                <span style="font-weight: 700;">${fmt(r.stake)}원</span>
+                ${r.status === 'win' ? `<span style="color: var(--accent-emerald); font-weight: 800; margin-left: 6px;">→ +${fmt(payout)}원</span>` : ''}
+                ${r.status === 'cancel' ? `<span style="color: var(--accent-amber); font-weight: 700; margin-left: 6px;">→ 환불</span>` : ''}
+              </div>
+              <div class="status-group">
+                <button class="status-btn ${r.status === 'pending' ? 'active-pending' : ''}" data-status="${r.id}|pending">대기</button>
+                <button class="status-btn ${r.status === 'win' ? 'active-win' : ''}" data-status="${r.id}|win">적중</button>
+                <button class="status-btn ${r.status === 'lose' ? 'active-lose' : ''}" data-status="${r.id}|lose">미적중</button>
+                <button class="status-btn ${r.status === 'cancel' ? 'active-cancel' : ''}" data-status="${r.id}|cancel">적특</button>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    /* ---------------------------------------------------------------------
+       최신 회차 자동 업데이트 (외부 JSON URL 지원 + 샘플 폴백)
+       --------------------------------------------------------------------- */
+    async function handleAutoUpdate() {
+      const icon = document.getElementById('updateIcon');
+      icon.classList.add('spin');
+
+      const savedUrl = localStorage.getItem(STORAGE_KEY_URL) || '';
+      try {
+        if (savedUrl.trim()) {
+          const res = await fetch(savedUrl.trim(), { cache: 'no-store' });
+          if (!res.ok) throw new Error('HTTP 오류');
+          const data = await res.json();
+          if (!data || !Array.isArray(data.matches)) throw new Error('JSON 형식 오류');
+          state.roundData = data;
+          showToast(`${data.roundName || '최신 회차'} 데이터를 불러왔습니다.`, 'success');
+        } else {
+          // 내장 샘플 새로고침 시뮬레이션
+          await new Promise(r => setTimeout(r, 450));
+          const now = new Date();
+          const hh = String(now.getHours()).padStart(2, '0');
+          const mm = String(now.getMinutes()).padStart(2, '0');
+          state.roundData.updatedAt = `${hh}:${mm}`;
+          showToast('최신 회차(샘플 JSON)가 새로고침되었습니다.', 'success');
+        }
+      } catch (e) {
+        showToast('외부 JSON을 불러오지 못해 내장 샘플 데이터를 유지합니다.', 'warn');
+      } finally {
+        icon.classList.remove('spin');
+        document.getElementById('headerRoundText').textContent = state.roundData.roundName || '2026년 150회차';
+        document.getElementById('headerUpdateText').textContent = `· ${state.roundData.updatedAt || '방금'}`;
+        renderRecommendTab();
+        renderManualTab();
+      }
+    }
+
+    /* ---------------------------------------------------------------------
+       백업 내보내기 / 복원 / CSV
+       --------------------------------------------------------------------- */
+    function downloadFile(content, filename, mimeType) {
+      const blob = new Blob([content], { type: mimeType });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    }
+
+    function exportJsonBackup() {
+      const filename = `TotoLedger_${getTimestamp()}.json`;
+      const payload = {
+        app: 'TotoSplit Pro',
+        exportedAt: new Date().toISOString(),
+        ledger: state.ledger
+      };
+      downloadFile(JSON.stringify(payload, null, 2), filename, 'application/json');
+      showToast(`JSON 백업 저장: ${filename}`, 'success');
+    }
+
+    function exportCsvBackup() {
+      const filename = `TotoLedger_${getTimestamp()}.csv`;
+      const headers = ['회차', '구매일', '유형', '경기요약', '배당률', '구매액', '상태'];
+      const statusMap = { pending: '대기', win: '적중', lose: '미적중', cancel: '적특' };
+      const rows = state.ledger.map(r => [
+        r.round, r.date, r.type, `"${r.summary.replace(/"/g, '""')}"`,
+        r.odds, r.stake, statusMap[r.status] || r.status
+      ].join(','));
+      const csv = '\uFEFF' + [headers.join(','), ...rows].join('\n');
+      downloadFile(csv, filename, 'text/csv;charset=utf-8');
+      showToast(`CSV 내보내기 완료: ${filename}`, 'success');
+    }
+
+    /* ---------------------------------------------------------------------
+       이벤트 바인딩 및 초기화
+       --------------------------------------------------------------------- */
+    function bindEvents() {
+      // 탭 전환
+      document.querySelectorAll('.nav-item').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const target = btn.dataset.tab;
+          document.querySelectorAll('.nav-item').forEach(b => b.classList.remove('active'));
+          document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+          btn.classList.add('active');
+          document.getElementById(`tab-${target}`).classList.add('active');
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+      });
+
+      // 자동 업데이트 & 설정 모달
+      document.getElementById('btnAutoUpdate').addEventListener('click', handleAutoUpdate);
+      document.getElementById('btnOpenSettings').addEventListener('click', () => {
+        document.getElementById('jsonUrlInput').value = localStorage.getItem(STORAGE_KEY_URL) || '';
+        document.getElementById('settingsModal').classList.add('open');
+      });
+      document.getElementById('btnCancelSettings').addEventListener('click', () => {
+        document.getElementById('settingsModal').classList.remove('open');
+      });
+      document.getElementById('btnSaveSettings').addEventListener('click', () => {
+        const val = document.getElementById('jsonUrlInput').value.trim();
+        localStorage.setItem(STORAGE_KEY_URL, val);
+        document.getElementById('settingsModal').classList.remove('open');
+        showToast(val ? 'JSON URL이 저장되었습니다.' : '내장 샘플 모드로 설정되었습니다.', 'success');
+      });
+
+      // 예산 조절
+      const setBudget = (val) => {
+        const clamped = Math.min(MAX_BUDGET, Math.max(10000, roundToThousand(val)));
+        if (val > MAX_BUDGET) showToast('회차당 총 예산은 최대 100,000원으로 제한됩니다.', 'warn');
+        state.budget = clamped;
+        renderRecommendTab();
+      };
+
+      document.getElementById('btnBudgetMinus').addEventListener('click', () => setBudget(state.budget - 10000));
+      document.getElementById('btnBudgetPlus').addEventListener('click', () => setBudget(state.budget + 10000));
+      document.getElementById('budgetSlider').addEventListener('input', (e) => {
+        state.budget = Number(e.target.value);
+        renderRecommendTab();
+      });
+      document.getElementById('budgetInput').addEventListener('change', (e) => {
+        setBudget(Number(e.target.value) || 10000);
+      });
+
+      // 비율 조절 (합계 100% 자동 유지)
+      document.querySelectorAll('[data-ratio]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const key = btn.dataset.ratio;
+          const delta = Number(btn.dataset.delta);
+          const next = state.ratios[key] + delta;
+          if (next < 0 || next > 100) return;
+
+          const others = Object.keys(state.ratios).filter(k => k !== key);
+          const adjKey = others[0];
+          const fallbackKey = others[1];
+
+          if (state.ratios[adjKey] - delta >= 0 && state.ratios[adjKey] - delta <= 100) {
+            state.ratios[key] = next;
+            state.ratios[adjKey] -= delta;
+          } else if (state.ratios[fallbackKey] - delta >= 0 && state.ratios[fallbackKey] - delta <= 100) {
+            state.ratios[key] = next;
+            state.ratios[fallbackKey] -= delta;
+          }
+          renderRecommendTab();
+        });
+      });
+
+      // 3개 폴더 가계부 일괄 등록
+      document.getElementById('btnRegisterAllFolders').addEventListener('click', () => {
+        const today = new Date().toISOString().slice(0, 10);
+        const added = state.generatedFolders.filter(f => f.stake > 0).map((f, i) => ({
+          id: `L_${Date.now()}_${i}`,
+          round: state.roundData.roundName || '2026년 150회차',
+          date: today,
+          type: f.type,
+          summary: f.picks.map(p => `${p.sel}(${p.odd.toFixed(2)})`).join(' × '),
+          odds: f.odds,
+          stake: f.stake,
+          status: 'pending'
+        }));
+        state.ledger = [...added, ...state.ledger];
+        saveLedger();
+        renderLedgerTab();
+        showToast(`${added.length}개 추천 폴더가 가계부에 등록되었습니다.`, 'success');
+      });
+
+      // 탭 2 필터 클릭
+      document.getElementById('matchFilterPills').addEventListener('click', (e) => {
+        const pill = e.target.closest('.pill');
+        if (!pill) return;
+        document.querySelectorAll('#matchFilterPills .pill').forEach(p => p.classList.remove('active'));
+        pill.classList.add('active');
+        state.activeFilter = pill.dataset.filter;
+        renderManualTab();
+      });
+
+      // 탭 2 배당 선택 위임
+      document.getElementById('matchesList').addEventListener('click', (e) => {
+        const btn = e.target.closest('.odd-btn');
+        if (!btn) return;
+        const [matchId, market, label, oddStr] = btn.dataset.pick.split('|');
+        toggleSlipPick(matchId, market, label, Number(oddStr));
+      });
+
+      // 슬립 삭제 / 비우기 / 금액 변경 / 등록
+      document.getElementById('slipPicksContainer').addEventListener('click', (e) => {
+        const idx = e.target.dataset.removeSlip;
+        if (idx !== undefined) {
+          state.manualSlip.splice(Number(idx), 1);
+          renderManualTab();
+        }
+      });
+      document.getElementById('btnClearSlip').addEventListener('click', () => {
+        state.manualSlip = [];
+        renderManualTab();
+      });
+      document.getElementById('manualStakeInput').addEventListener('input', renderManualTab);
+      document.getElementById('btnRegisterManual').addEventListener('click', () => {
+        if (state.manualSlip.length === 0) {
+          showToast('먼저 경기를 1개 이상 선택해 주세요.', 'warn');
+          return;
+        }
+        const stake = Math.min(MAX_BUDGET, Math.max(1000, roundToThousand(Number(document.getElementById('manualStakeInput').value) || 0)));
+        const odds = Math.round(state.manualSlip.reduce((a, p) => a * p.odd, 1) * 100) / 100;
+        const entry = {
+          id: `L_${Date.now()}`,
+          round: state.roundData.roundName || '2026년 150회차',
+          date: new Date().toISOString().slice(0, 10),
+          type: '수동',
+          summary: state.manualSlip.map(p => `${p.label}(${p.odd.toFixed(2)})`).join(' × '),
+          odds,
+          stake,
+          status: 'pending'
+        };
+        state.ledger.unshift(entry);
+        saveLedger();
+        state.manualSlip = [];
+        renderManualTab();
+        renderLedgerTab();
+        showToast('수동 조합이 가계부에 등록되었습니다.', 'success');
+      });
+
+      // 탭 3 가계부 상태 변경 / 삭제 위임
+      document.getElementById('ledgerList').addEventListener('click', (e) => {
+        const statusData = e.target.dataset.status;
+        if (statusData) {
+          const [id, newStatus] = statusData.split('|');
+          const item = state.ledger.find(r => r.id === id);
+          if (item) {
+            item.status = newStatus;
+            saveLedger();
+            renderLedgerTab();
+          }
+          return;
+        }
+        const delId = e.target.dataset.deleteLedger;
+        if (delId) {
+          state.ledger = state.ledger.filter(r => r.id !== delId);
+          saveLedger();
+          renderLedgerTab();
+          showToast('구매 내역이 삭제되었습니다.', 'info');
+        }
+      });
+
+      // 백업 & 복원 & CSV
+      document.getElementById('btnExportJson').addEventListener('click', exportJsonBackup);
+      document.getElementById('btnExportCsv').addEventListener('click', exportCsvBackup);
+      document.getElementById('btnImportJson').addEventListener('click', () => {
+        document.getElementById('importFileInput').click();
+      });
+      document.getElementById('importFileInput').addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const parsed = JSON.parse(reader.result);
+            const list = Array.isArray(parsed) ? parsed : parsed.ledger;
+            if (!Array.isArray(list)) throw new Error('형식 오류');
+            state.ledger = list;
+            saveLedger();
+            renderLedgerTab();
+            showToast(`백업 파일(${list.length}건)을 복원했습니다.`, 'success');
+          } catch (err) {
+            showToast('올바른 JSON 백업 파일이 아닙니다.', 'error');
+          }
+        };
+        reader.readAsText(file);
+        e.target.value = '';
+      });
+
+      document.getElementById('btnResetLedger').addEventListener('click', () => {
+        if (state.ledger.length === 0) return;
+        state.ledger = [];
+        saveLedger();
+        renderLedgerTab();
+        showToast('모든 구매 내역이 초기화되었습니다.', 'info');
+      });
+    }
+
+    // 앱 시작
+    window.addEventListener('DOMContentLoaded', () => {
+      loadLedger();
+      bindEvents();
+      renderRecommendTab();
+      renderManualTab();
+      renderLedgerTab();
+    });
+  </script>
+</body>
+</html>
