@@ -34,13 +34,13 @@ jobs:
         env:
           ROUND_NO: ${{ inputs.round_no || '151' }}
           SOURCE_FEED_URL: ${{ secrets.SOURCE_FEED_URL }}
-        run: python scripts/fetch_round.py
+        run: python toto-app/scripts/fetch_round.py
 
       - name: Commit and push if changed
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add public/latest_round.json
+          git add toto-app/public/latest_round.json
           if git diff --staged --quiet; then
             echo "No changes to commit."
           else
